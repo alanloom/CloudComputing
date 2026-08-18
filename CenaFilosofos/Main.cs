@@ -3,15 +3,15 @@ using System.Threading;
 
 namespace CenaFilosofos
 {
-    // reparte los turnos entre los filosofo y termina la cena cuando no hay comida.
+    // reparte turnos entre filosofo y termina la cena cuando no hay comida
     class Application
     {
         private const int NumPhilosophers = 5;
         private const int FoodLimit = 100;
         private const int PointsPerMeal = 5;
 
-        private static readonly object turnLock = new object();
-        private static int currentTurn = 0;
+        private static readonly object foodLock = new object();
+        private static int mealsRemaining = FoodLimit / PointsPerMeal;
         private static int foodServed = 0;
         private static bool dinnerOver = false;
 
@@ -53,34 +53,36 @@ namespace CenaFilosofos
         {
             while (true)
             {
-                lock (turnLock)
+                lock (foodLock)
                 {
-                    while (currentTurn != p.Id && !dinnerOver)
-                        Monitor.Wait(turnLock);
-
                     if (dinnerOver)
+                        return;
+                }
+
+                p.Think();
+
+                // no tener mas comidas del total
+                lock (foodLock)
+                {
+                    if (dinnerOver || mealsRemaining <= 0)
                     {
-                        Monitor.PulseAll(turnLock);
+                        dinnerOver = true;
                         return;
                     }
+
+                    mealsRemaining--;
+                    if (mealsRemaining == 0)
+                        dinnerOver = true;
                 }
 
                 p.Eat();
 
-                lock (turnLock)
+                // orden es: tomar tenedor, terminar, comida servida
+                lock (foodLock)
                 {
                     foodServed += PointsPerMeal;
                     Console.WriteLine($"Comida servida: {foodServed}/{FoodLimit}\n");
-
-                    if (foodServed >= FoodLimit)
-                        dinnerOver = true;
-
-                    currentTurn = (currentTurn + 1) % NumPhilosophers;
-                    Monitor.PulseAll(turnLock);
                 }
-
-                if (dinnerOver)
-                    return;
             }
         }
     }

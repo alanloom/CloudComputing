@@ -6,6 +6,10 @@ namespace CenaFilosofos
     public class Philosopher
     {
         private const int EatTime = 4000; //4 segs
+        private const int MinThinkTime = 500;
+        private const int MaxThinkTime = 3000;
+
+        private static readonly Random rng = new Random();
 
         public int Id { get; }
         public string Name { get; }
@@ -21,11 +25,21 @@ namespace CenaFilosofos
             RightFork = rightFork;
         }
 
-        // se llama solo cuando es el turno de este filosofo por round robin
+        // random time antes de intentar comer
+        public void Think()
+        {
+            int thinkTime = rng.Next(MinThinkTime, MaxThinkTime);
+            Console.WriteLine($"{Name} esta pensando ({thinkTime} ms)...");
+            Thread.Sleep(thinkTime);
+        }
+
         public void Eat()
         {
-            lock (LeftFork)
-            lock (RightFork)
+            Fork first = LeftFork.Id < RightFork.Id ? LeftFork : RightFork;
+            Fork second = LeftFork.Id < RightFork.Id ? RightFork : LeftFork;
+
+            lock (first)
+            lock (second)
             {
                 TimesEaten++;
                 Console.WriteLine($"{Name} toma tenedor izquierdo {LeftFork.Id} y el derecho {RightFork.Id}, comida #{TimesEaten}");
